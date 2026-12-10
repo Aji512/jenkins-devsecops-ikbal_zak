@@ -12,7 +12,7 @@ pipeline {
   triggers { pollSCM("H/2 * * * *") }
 
   environment {
-    IMAGE = "docker.io/MON_COMPTE/devsecops-demo"   // MON_COMPTE = utilisateur Docker Hub
+    IMAGE = "docker.io/ajigoulah/devsecops-demo"   // compte Docker Hub
     TAG   = "${BUILD_NUMBER}"
     APP_URL = "http://127.0.0.1:30080"
   }
