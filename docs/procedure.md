@@ -70,8 +70,8 @@ Jenkins : http://localhost:8080, SonarQube : http://localhost:9000, appli : http
 | Test KO | changer `"ok"` en `"ko"` dans `/health` | rouge à « Tests », rien n'est publié |
 | Quality Gate KO | SonarQube : Quality Gate stricte (voir docs) | rouge à « SonarQube » |
 | Trivy KO | ajouter `PyYAML==5.3.1` dans requirements.txt | rouge à « Scan Trivy », pas de push |
-| Version valide | build vert | `kubectl -n demo get pods` : 3 pods Ready, /health répond |
-| Pod supprimé | `kubectl -n demo delete pod <nom>` | un nouveau pod est recréé tout seul |
+| Version valide | build vert | `sudo kubectl -n demo get pods` : 3 pods Ready, /health répond |
+| Pod supprimé | `sudo kubectl -n demo delete pod <nom>` | un nouveau pod est recréé tout seul |
 | Version défectueuse | faire répondre /health en 500 | rollout bloqué, rollback automatique, l'ancienne version reste en ligne |
 | Supervision | Grafana > Dashboards > Kubernetes / Compute Resources / Namespace (Pods), namespace demo | métriques visibles, alerte `WebPodsIndisponibles` si on supprime des pods |
 
@@ -79,8 +79,8 @@ Jenkins : http://localhost:8080, SonarQube : http://localhost:9000, appli : http
 
 ```bash
 ssh ubuntu@10.20.20.20
-kubectl -n demo rollout history deployment/web
-kubectl -n demo rollout undo deployment/web                 # version précédente
-kubectl -n demo rollout undo deployment/web --to-revision=3 # version précise
-kubectl -n demo rollout status deployment/web
+sudo kubectl -n demo rollout history deployment/web
+sudo kubectl -n demo rollout undo deployment/web                 # version précédente
+sudo kubectl -n demo rollout undo deployment/web --to-revision=3 # version précise
+sudo kubectl -n demo rollout status deployment/web
 ```

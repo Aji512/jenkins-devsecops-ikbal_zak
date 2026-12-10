@@ -17,4 +17,4 @@ COPY app.py .
 # Jamais root dans le conteneur
 USER 10001
 EXPOSE 8000
-CMD ["gunicorn", "-b", "0.0.0.0:8001", "--access-logfile", "-", "app:app"]
+CMD ["gunicorn", "-b", "0.0.0.0:8000", "--access-logfile", "-", "app:app"]
