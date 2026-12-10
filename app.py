@@ -24,7 +24,7 @@ def index():
 @app.get("/health")
 def health():
     REQUESTS.labels(endpoint="/health").inc()
-    return {"status": "ko"}
+    return {"status": "ok"}
 
 
 @app.get("/metrics")
