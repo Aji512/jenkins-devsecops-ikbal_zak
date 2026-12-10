@@ -43,7 +43,8 @@ Jenkins : http://localhost:8080, SonarQube : http://localhost:9000, appli : http
 
 1. Se connecter avec admin / admin, changer le mot de passe.
 2. **My Account > Security** : générer un jeton de type *Global Analysis Token*, nom `jenkins`. Le copier (il ne s'affiche qu'une fois).
-3. **Administration > Configuration > Webhooks > Create** : nom `jenkins`, URL `http://10.20.20.20:8080/sonarqube-webhook/`.
+3. **Administration > Configuration > General Settings > Security** (ou recherche `sonar.validateWebhooks.allowedAddresses`) : ajouter `10.20.20.20`. Depuis la version 26.x, SonarQube refuse par défaut les webhooks vers une adresse privée (protection SSRF) ; on autorise uniquement Jenkins.
+4. **Administration > Configuration > Webhooks > Create** : nom `jenkins`, URL `http://10.20.20.20:8080/sonarqube-webhook/`.
 
 ## 5. Jenkins
 
