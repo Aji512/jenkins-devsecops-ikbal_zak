@@ -1,0 +1,78 @@
+---
+- name: Vérifier que l'OS est bien Ubuntu
+  ansible.builtin.assert:
+    that: ansible_facts['distribution'] == 'Ubuntu'
+    fail_msg: "Ce rôle est prévu pour Ubuntu (trouvé : {{ ansible_facts['distribution'] }})"
+
+- name: Attendre la fin de cloud-init (première mise en route de la VM)
+  ansible.builtin.command: cloud-init status --wait
+  changed_when: false
+  failed_when: false  # cloud-init absent ou "degraded" : on continue quand même
+
+# Les miroirs Ubuntu renvoient parfois des 404 juste après une publication
+# (index apt en retard sur les paquets). On rafraîchit l'index à chaque essai
+# et on réessaie ; voir docs/05-auto-reparation.md, incident du 09/12.
+- name: Mettre à jour le cache apt
+  ansible.builtin.apt:
+    update_cache: true
+  register: common_apt_cache
+  retries: "{{ common_apt_retries }}"
+  delay: "{{ common_apt_delay }}"
+  until: common_apt_cache is succeeded
+
+- name: Mettre à jour les paquets de l'OS
+  when: common_upgrade | bool
+  block:
+    - name: Mise à jour complète (dist-upgrade), avec nouveaux essais
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+        autoremove: true
+      register: common_upgrade_result
+      retries: "{{ common_apt_retries }}"
+      delay: "{{ common_apt_delay }}"
+      until: common_upgrade_result is succeeded
+  rescue:
+    - name: Avertir que la mise à jour de l'OS a échoué
+      ansible.builtin.debug:
+        msg: >-
+          ATTENTION : mise à jour de l'OS impossible après {{ common_apt_retries }} essais
+          ({{ common_upgrade_result.msg | default('erreur inconnue') | truncate(300) }}).
+          On continue : les paquets nécessaires (Docker, stack) sont installés ensuite.
+          Relancer le playbook plus tard pour appliquer les mises à jour.
+
+    - name: Arrêter si la mise à jour est exigée (common_upgrade_required)
+      ansible.builtin.fail:
+        msg: "Mise à jour de l'OS obligatoire (common_upgrade_required=true) et en échec."
+      when: common_upgrade_required | bool
+
+- name: Installer les paquets de base
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+  register: common_base_packages
+  retries: "{{ common_apt_retries }}"
+  delay: "{{ common_apt_delay }}"
+  until: common_base_packages is succeeded
+
+- name: Régler le fuseau horaire
+  community.general.timezone:
+    name: "{{ common_timezone }}"
+
+- name: Activer la synchro de l'heure (chrony)
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true
+
+- name: Vérifier si un redémarrage est nécessaire
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: common_reboot_required
+
+- name: Redémarrer la VM si besoin
+  ansible.builtin.reboot:
+    reboot_timeout: 600
+  when:
+    - common_reboot_if_needed | bool
+    - common_reboot_required.stat.exists

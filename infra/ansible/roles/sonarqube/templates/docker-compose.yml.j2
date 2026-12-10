@@ -1,0 +1,34 @@
+# Géré par Ansible (rôle sonarqube)
+services:
+  sonarqube-db:
+    image: {{ sonarqube_db_image }}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: sonar
+    volumes:
+      - sonarqube-db:/var/lib/postgresql/data
+
+  sonarqube:
+    image: {{ sonarqube_image }}
+    restart: unless-stopped
+    depends_on: [sonarqube-db]
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonarqube-db:5432/sonar
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "{{ sonarqube_port }}:9000"
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+      - sonarqube-extensions:/opt/sonarqube/extensions
+      - sonarqube-logs:/opt/sonarqube/logs
+    ulimits:
+      nofile: {soft: 131072, hard: 131072}
+
+volumes:
+  sonarqube-db:
+  sonarqube-data:
+  sonarqube-extensions:
+  sonarqube-logs:

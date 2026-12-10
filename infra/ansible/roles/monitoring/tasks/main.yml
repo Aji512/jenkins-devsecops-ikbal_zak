@@ -1,0 +1,50 @@
+---
+- name: Installer Helm (script officiel)
+  ansible.builtin.shell: |
+    set -o pipefail
+    curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  args:
+    executable: /bin/bash
+    creates: /usr/local/bin/helm
+
+- name: Dossier de travail
+  ansible.builtin.file:
+    path: "{{ monitoring_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: Valeurs du chart kube-prometheus-stack
+  ansible.builtin.template:
+    src: kps-values.yaml.j2
+    dest: "{{ monitoring_dir }}/kps-values.yaml"
+    mode: "0600"
+
+- name: Dépôt Helm prometheus-community
+  ansible.builtin.shell: |
+    helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update
+    helm repo update prometheus-community
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: false
+
+- name: Installer Prometheus + Grafana + Alertmanager (quelques minutes)
+  ansible.builtin.command: >
+    helm upgrade --install monitoring {{ monitoring_chart }}
+    -n {{ monitoring_namespace }} --create-namespace
+    -f {{ monitoring_dir }}/kps-values.yaml --wait --timeout 10m
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  changed_when: true
+
+- name: Copier ServiceMonitor et règles d'alerte de l'appli
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../kubernetes/{{ item }}"
+    dest: "{{ monitoring_dir }}/{{ item }}"
+    mode: "0600"
+  loop: [servicemonitor.yaml, alerts.yaml]
+
+- name: Appliquer ServiceMonitor et règles d'alerte
+  ansible.builtin.command: "k3s kubectl apply -f {{ monitoring_dir }}/{{ item }}"
+  loop: [servicemonitor.yaml, alerts.yaml]
+  register: monitoring_apply
+  changed_when: "'created' in monitoring_apply.stdout or 'configured' in monitoring_apply.stdout"

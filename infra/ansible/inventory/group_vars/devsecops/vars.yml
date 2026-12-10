@@ -1,0 +1,7 @@
+---
+# Rôle common : même réglage que le 1er projet
+common_timezone: "Europe/Paris"
+
+# Les secrets viennent de vault.yml (chiffré avec ansible-vault, jamais en clair dans git)
+sonarqube_db_password: "{{ vault_sonarqube_db_password }}"
+grafana_admin_password: "{{ vault_grafana_admin_password }}"

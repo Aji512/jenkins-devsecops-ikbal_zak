@@ -1,0 +1,24 @@
+# Géré par Ansible. Contient le mot de passe Grafana : reste sur la VM (0600), jamais dans git.
+grafana:
+  adminPassword: "{{ grafana_admin_password }}"
+  service:
+    type: NodePort
+    nodePort: {{ grafana_nodeport }}
+prometheus:
+  service:
+    type: NodePort
+    nodePort: {{ prometheus_nodeport }}
+  prometheusSpec:
+    retention: 7d
+    # lit tous les ServiceMonitor / PrometheusRule, même sans le label du chart
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+alertmanager:
+  service:
+    type: NodePort
+    nodePort: {{ alertmanager_nodeport }}
+# k3s regroupe ces composants dans un seul binaire : pas de cible séparée à surveiller
+kubeEtcd: {enabled: false}
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeProxy: {enabled: false}

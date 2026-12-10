@@ -1,0 +1,14 @@
+---
+jenkins_key_url: https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+jenkins_repo: https://pkg.jenkins.io/debian-stable
+# Outils nécessaires aux étapes du Jenkinsfile
+jenkins_build_packages:
+  - fontconfig
+  - openjdk-21-jre
+  - git
+  - python3-venv
+  - python3-pip
+  - unzip
+  - curl
+sonar_scanner_version: "8.5.0.16571"
+sonar_scanner_url: "https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-{{ sonar_scanner_version }}-linux-x64.zip"

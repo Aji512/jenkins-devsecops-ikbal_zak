@@ -1,0 +1,15 @@
+---
+common_packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - htop
+  - vim
+  - python3-pip
+  - chrony
+common_upgrade: true          # apt upgrade complet
+common_upgrade_required: false # true : un échec de la mise à jour bloque le playbook
+common_apt_retries: 3          # essais apt (miroirs Ubuntu parfois en 404 quelques minutes)
+common_apt_delay: 30           # secondes entre deux essais
+common_reboot_if_needed: true # redémarre si le noyau a été mis à jour
+common_timezone: "Europe/Paris"

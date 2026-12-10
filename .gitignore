@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+coverage.xml
+tests.xml
+
+# Analyses
+.scannerwork/
+trivy-report.txt
+
+# Secrets : jamais dans git
+*.tfvars
+!*.tfvars.example
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+.env
+*.env
+!*.env.example
+kubeconfig*
+!kubeconfig*.example
+.vault_pass
+vault.yml
+!vault.yml.example

@@ -1,0 +1,3 @@
+# Copier en vault.yml, remplir, puis chiffrer :  ansible-vault encrypt vault.yml
+vault_sonarqube_db_password: "A_CHANGER"
+vault_grafana_admin_password: "A_CHANGER"

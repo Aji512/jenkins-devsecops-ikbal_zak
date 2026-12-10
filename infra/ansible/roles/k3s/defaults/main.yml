@@ -1,0 +1,5 @@
+---
+k3s_channel: stable
+k3s_exec: "server --disable traefik --write-kubeconfig-mode 600"
+k3s_admin_user: "{{ ansible_user | default('ubuntu') }}"
+k3s_app_namespace: demo

@@ -1,0 +1,44 @@
+---
+# Elasticsearch (intégré à SonarQube) refuse de démarrer sans ces réglages
+- name: Réglages noyau pour SonarQube
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    sysctl_set: true
+    state: present
+  loop:
+    - {name: vm.max_map_count, value: "524288"}
+    - {name: fs.file-max, value: "131072"}
+
+- name: Dossier SonarQube
+  ansible.builtin.file:
+    path: "{{ sonarqube_dir }}"
+    state: directory
+    mode: "0750"
+
+- name: Fichier .env (mot de passe PostgreSQL, lisible par root seulement)
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ sonarqube_dir }}/.env"
+    mode: "0600"
+
+- name: docker-compose SonarQube + PostgreSQL
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ sonarqube_dir }}/docker-compose.yml"
+    mode: "0644"
+
+- name: Démarrer SonarQube
+  community.docker.docker_compose_v2:
+    project_src: "{{ sonarqube_dir }}"
+    state: present
+    pull: missing
+
+- name: Attendre que SonarQube soit prêt (2 à 3 min au 1er démarrage)
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ sonarqube_port }}/api/system/status"
+    return_content: true
+  register: sonarqube_status
+  until: sonarqube_status.json is defined and sonarqube_status.json.status == "UP"
+  retries: 40
+  delay: 10

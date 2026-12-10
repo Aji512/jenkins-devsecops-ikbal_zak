@@ -1,0 +1,26 @@
+---
+# Installe toute la chaîne DevSecOps sur la VM devsecops.
+#   ansible-playbook site.yml --ask-vault-pass
+- name: VM devsecops (Jenkins, SonarQube, Trivy, k3s, Prometheus/Grafana)
+  hosts: devsecops
+  become: true
+  roles:
+    - common      # MAJ, paquets de base, heure (repris du 1er projet)
+    - docker      # Docker CE officiel (repris du 1er projet)
+    - jenkins     # Jenkins LTS + Java 21 + outils de build (python, sonar-scanner)
+    - sonarqube   # SonarQube + PostgreSQL en conteneurs
+    - trivy       # scanner de vulnérabilités
+    - k3s         # Kubernetes 1 nœud + namespace demo + compte Jenkins limité
+    - monitoring  # kube-prometheus-stack (Prometheus, Grafana, Alertmanager)
+
+  post_tasks:
+    - name: Récapitulatif
+      ansible.builtin.debug:
+        msg:
+          - "Jenkins    : http://{{ inventory_hostname }}:8080"
+          - "SonarQube  : http://{{ inventory_hostname }}:9000  (admin / admin au 1er login)"
+          - "Appli      : http://{{ inventory_hostname }}:30080"
+          - "Grafana    : http://{{ inventory_hostname }}:30300  (admin / mot de passe du vault)"
+          - "Prometheus : http://{{ inventory_hostname }}:30090"
+          - "Mot de passe initial Jenkins : sudo cat /var/lib/jenkins/secrets/initialAdminPassword"
+          - "Kubeconfig limité pour Jenkins : sudo cat /root/kubeconfig-jenkins.yaml"

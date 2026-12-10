@@ -1,0 +1,10 @@
+---
+galaxy_info:
+  author: Zakarya
+  description: Préparation de base d'une VM Ubuntu (MAJ, paquets, heure)
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions: [jammy, noble]
+dependencies: []

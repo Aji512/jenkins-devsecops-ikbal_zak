@@ -1,0 +1,5 @@
+---
+sonarqube_dir: /opt/sonarqube
+sonarqube_image: sonarqube:community
+sonarqube_db_image: postgres:17-alpine
+sonarqube_port: 9000

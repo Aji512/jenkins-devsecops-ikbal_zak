@@ -1,0 +1,22 @@
+---
+- name: Dépôt officiel Trivy
+  ansible.builtin.deb822_repository:
+    name: trivy
+    types: [deb]
+    uris: "{{ trivy_repo }}"
+    suites: [generic]
+    components: [main]
+    signed_by: "{{ trivy_repo }}/public.key"
+    state: present
+  register: trivy_repo_added
+
+- name: Installer Trivy
+  ansible.builtin.apt:
+    name: trivy
+    state: present
+    update_cache: "{{ trivy_repo_added is changed }}"
+
+- name: Pré-télécharger la base de vulnérabilités pour l'utilisateur jenkins
+  ansible.builtin.command: trivy image --download-db-only --no-progress
+  become_user: jenkins
+  changed_when: false

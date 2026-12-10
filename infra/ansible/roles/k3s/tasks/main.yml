@@ -1,0 +1,69 @@
+---
+- name: Télécharger l'installeur officiel k3s
+  ansible.builtin.get_url:
+    url: https://get.k3s.io
+    dest: /usr/local/bin/k3s-install.sh
+    mode: "0755"
+
+- name: Installer k3s (Kubernetes 1 nœud, containerd intégré)
+  ansible.builtin.command: /usr/local/bin/k3s-install.sh
+  environment:
+    INSTALL_K3S_CHANNEL: "{{ k3s_channel }}"
+    INSTALL_K3S_EXEC: "{{ k3s_exec }}"
+  args:
+    creates: /usr/local/bin/k3s
+
+- name: Attendre que le nœud soit Ready
+  ansible.builtin.command: k3s kubectl wait --for=condition=Ready node --all --timeout=180s
+  changed_when: false
+
+- name: Dossier .kube de l'admin
+  ansible.builtin.file:
+    path: "/home/{{ k3s_admin_user }}/.kube"
+    state: directory
+    owner: "{{ k3s_admin_user }}"
+    mode: "0700"
+
+- name: kubeconfig admin pour {{ k3s_admin_user }}
+  ansible.builtin.copy:
+    src: /etc/rancher/k3s/k3s.yaml
+    dest: "/home/{{ k3s_admin_user }}/.kube/config"
+    remote_src: true
+    owner: "{{ k3s_admin_user }}"
+    mode: "0600"
+
+- name: Namespace de l'application
+  ansible.builtin.shell: |
+    set -o pipefail
+    k3s kubectl create namespace {{ k3s_app_namespace }} --dry-run=client -o yaml | k3s kubectl apply -f -
+  args:
+    executable: /bin/bash
+  register: k3s_ns
+  changed_when: "'created' in k3s_ns.stdout"
+
+- name: Copier les droits RBAC limités de Jenkins
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../kubernetes/rbac-jenkins.yaml"
+    dest: /root/rbac-jenkins.yaml
+    mode: "0600"
+
+- name: Appliquer les droits RBAC de Jenkins (namespace demo uniquement)
+  ansible.builtin.command: k3s kubectl apply -f /root/rbac-jenkins.yaml
+  register: k3s_rbac
+  changed_when: "'created' in k3s_rbac.stdout or 'configured' in k3s_rbac.stdout"
+
+- name: Générer le kubeconfig limité de Jenkins
+  ansible.builtin.script: "{{ playbook_dir }}/../../scripts/make-kubeconfig.sh /root/kubeconfig-jenkins.yaml"
+  args:
+    creates: /root/kubeconfig-jenkins.yaml
+
+- name: Vérifier que ce compte ne peut PAS lire les secrets ni sortir de demo
+  ansible.builtin.shell: |
+    k3s kubectl --kubeconfig /root/kubeconfig-jenkins.yaml auth can-i get secrets -n {{ k3s_app_namespace }} ;
+    k3s kubectl --kubeconfig /root/kubeconfig-jenkins.yaml auth can-i create deployments -n kube-system ;
+    k3s kubectl --kubeconfig /root/kubeconfig-jenkins.yaml auth can-i create deployments -n {{ k3s_app_namespace }}
+  args:
+    executable: /bin/bash
+  register: k3s_cani
+  changed_when: false
+  failed_when: k3s_cani.stdout_lines != ['no', 'no', 'yes']

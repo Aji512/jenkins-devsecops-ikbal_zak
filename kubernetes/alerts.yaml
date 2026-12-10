@@ -1,0 +1,27 @@
+# Règles d'alerte de l'application (appliquées une fois par l'admin)
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: web-alerts
+  namespace: demo
+spec:
+  groups:
+  - name: web
+    rules:
+    - alert: WebPodsIndisponibles
+      expr: kube_deployment_status_replicas_available{namespace="demo",deployment="web"} < 3
+      for: 1m
+      labels: {severity: warning}
+      annotations:
+        summary: "Moins de 3 pods web disponibles ({{ $value }})"
+    - alert: WebRedemarragesRepetes
+      expr: increase(kube_pod_container_status_restarts_total{namespace="demo",container="web"}[10m]) > 3
+      labels: {severity: warning}
+      annotations:
+        summary: "Le pod {{ $labels.pod }} redémarre en boucle"
+    - alert: WebCpuSature
+      expr: sum(rate(container_cpu_usage_seconds_total{namespace="demo",container="web"}[5m])) by (pod) > 0.4
+      for: 5m
+      labels: {severity: warning}
+      annotations:
+        summary: "Le pod {{ $labels.pod }} utilise plus de 80 % de sa limite CPU"

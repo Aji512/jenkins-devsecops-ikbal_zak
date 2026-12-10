@@ -1,0 +1,10 @@
+---
+galaxy_info:
+  author: Zakarya
+  description: Installation de Docker CE et docker compose v2 (dépôt officiel)
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions: [jammy, noble]
+dependencies: []

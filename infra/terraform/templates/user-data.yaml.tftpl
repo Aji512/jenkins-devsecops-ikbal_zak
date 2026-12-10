@@ -1,0 +1,28 @@
+#cloud-config
+hostname: ${hostname}
+fqdn: ${hostname}
+manage_etc_hosts: true
+
+# Utilisateur pour Ansible : connexion par clé uniquement, pas de mot de passe
+users:
+  - name: ${admin_user}
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+ssh_pwauth: false
+disable_root: true
+
+package_update: true
+packages:
+  - python3        # nécessaire pour Ansible
+  - open-vm-tools  # remonte l'IP à l'ESXi (déjà présent dans l'image cloud)
+
+# Agrandit la partition (Terraform a agrandi le disque)
+growpart:
+  mode: auto
+  devices: ["/"]
+resize_rootfs: true

@@ -1,0 +1,25 @@
+instance-id: ${instance_id}
+local-hostname: ${hostname}
+%{ if ipv4_address != null ~}
+network:
+  version: 2
+  ethernets:
+    primary:
+      match:
+        name: "e*"
+      dhcp4: false
+      addresses: [${ipv4_address}/${ipv4_prefix}]
+      routes:
+        - to: default
+          via: ${ipv4_gateway}
+      nameservers:
+        addresses: [${join(", ", dns_servers)}]
+%{ else ~}
+network:
+  version: 2
+  ethernets:
+    primary:
+      match:
+        name: "e*"
+      dhcp4: true
+%{ endif ~}
