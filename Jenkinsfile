@@ -85,10 +85,13 @@ pipeline {
         failure {
           withCredentials([file(credentialsId: "kubeconfig-lab", variable: "KUBECONFIG")]) {
             sh '''
-              echo "Déploiement en échec : rollback automatique"
-              kubectl -n demo rollout undo deployment/web
-              kubectl -n demo rollout status deployment/web --timeout=120s
-              kubectl -n demo rollout history deployment/web
+              echo "Déploiement en échec : rollback automatique vers la version précédente"
+              if kubectl -n demo rollout undo deployment/web; then
+                kubectl -n demo rollout status deployment/web --timeout=120s || true
+                kubectl -n demo rollout history deployment/web || true
+              else
+                echo "Pas de version précédente à restaurer (premier déploiement)"
+              fi
             '''
           }
         }
